@@ -267,7 +267,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({
           <Button
             variant="outline"
             size="sm"
-            onClick={printInvoice}
+            onClick={() => window.print()}
             className="gap-1.5 text-xs font-semibold border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs"
             title="Print Account Statement"
           >
@@ -670,10 +670,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => {
-                              setPreviewingInvoice(inv);
-                              setTimeout(() => printInvoice(), 200);
-                            }}
+                            onClick={() => printInvoice(inv, profile)}
                             className="h-7 w-7 text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                             title="Print"
                           >
@@ -707,7 +704,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={printInvoice}
+                onClick={() => window.print()}
                 className="gap-1.5 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs shadow-2xs"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
@@ -1026,7 +1023,7 @@ export const OrganizationDetail: React.FC<OrganizationDetailProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={printInvoice}
+                onClick={() => printInvoice(previewingInvoice, profile)}
                 className="gap-1.5 text-xs font-semibold border-slate-200 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <Printer className="w-3.5 h-3.5" />

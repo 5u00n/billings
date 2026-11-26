@@ -1,3 +1,4 @@
+import { customPaymentOptions } from '@/utils/invoicePaymentOptions';
 import React, { useState, useEffect } from 'react';
 import { Invoice, UserProfile } from '@/types';
 import { formatINR, numberToIndianWords } from '@/utils/numberToWords';
@@ -12,13 +13,15 @@ interface InvoicePreviewProps {
 
 export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoice, profile }) => {
   const org = invoice.organization;
+  const instructions = customPaymentOptions(invoice.payment_options, profile);
+  const documentLabel = ({ 'BILL OF SUPPLY': 'Bill', 'INVOICE': 'Invoice', 'ESTIMATE': 'Estimate', 'PROFORMA': 'Proforma', 'RECEIPT': 'Receipt' })[invoice.doc_type] || 'Bill';
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const hasUpi = Boolean(profile.upiId && profile.upiId.trim());
   const hasCustomQr = Boolean(profile.customQrUrl && profile.customQrUrl.trim());
-  const showBank = (invoice.showBankDetails ?? profile.showBankDetailsOnBill ?? true) && Boolean(profile.bankName || profile.accountNumber);
-  const showUpi = (invoice.showUpi ?? profile.showUpiOnBill ?? true) && hasUpi;
+  const showBank = instructions === undefined && (invoice.showBankDetails ?? profile.showBankDetailsOnBill ?? true) && Boolean(profile.bankName || profile.accountNumber);
+  const showUpi = instructions === undefined && (invoice.showUpi ?? profile.showUpiOnBill ?? true) && hasUpi;
   const showQr = (invoice.showQr ?? profile.showQrOnBill ?? true) && (hasCustomQr || hasUpi);
 
   const paymentCardTitle = showBank && (showUpi || showQr)
@@ -207,7 +210,7 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoice, profile
           >
             <div style={{ padding: '8px 14px', borderRight: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Invoice Number
+                {documentLabel} Number
               </div>
               <div style={{ fontSize: '13px', fontWeight: '700', color: '#0f172a', fontFamily: 'monospace', marginTop: '2px' }}>
                 {invoice.invoice_number}
@@ -216,7 +219,7 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoice, profile
 
             <div style={{ padding: '8px 14px', borderRight: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Invoice Date
+                {documentLabel} Date
               </div>
               <div style={{ fontSize: '13px', fontWeight: '600', color: '#0f172a', marginTop: '2px' }}>
                 {invoice.invoice_date}
@@ -480,6 +483,13 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ invoice, profile
                       </div>
                     )}
                   </div>
+                </div>
+              )}
+
+              {instructions && (
+                <div style={{ whiteSpace: 'pre-line', fontSize: '11.5px' }}>
+                  <strong>Payment instructions</strong>
+                  <div>{instructions}</div>
                 </div>
               )}
 

@@ -1,3 +1,4 @@
+import { customPaymentOptions } from '@/utils/invoicePaymentOptions';
 import React from 'react';
 import {
   Document,
@@ -391,10 +392,12 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
   qrCodeUrl,
 }) => {
   const org = invoice.organization;
+  const instructions = customPaymentOptions(invoice.payment_options, profile);
+  const documentLabel = ({ 'BILL OF SUPPLY': 'Bill', 'INVOICE': 'Invoice', 'ESTIMATE': 'Estimate', 'PROFORMA': 'Proforma', 'RECEIPT': 'Receipt' })[invoice.doc_type] || 'Bill';
   const hasUpi = Boolean(profile.upiId && profile.upiId.trim());
   const hasCustomQr = Boolean(profile.customQrUrl && profile.customQrUrl.trim());
-  const showBank = (invoice.showBankDetails ?? profile.showBankDetailsOnBill ?? true) && Boolean(profile.bankName || profile.accountNumber);
-  const showUpi = (invoice.showUpi ?? profile.showUpiOnBill ?? true) && hasUpi;
+  const showBank = instructions === undefined && (invoice.showBankDetails ?? profile.showBankDetailsOnBill ?? true) && Boolean(profile.bankName || profile.accountNumber);
+  const showUpi = instructions === undefined && (invoice.showUpi ?? profile.showUpiOnBill ?? true) && hasUpi;
   const showQr = (invoice.showQr ?? profile.showQrOnBill ?? true) && (hasCustomQr || hasUpi) && Boolean(qrCodeUrl);
 
   const paymentCardTitle = showBank && (showUpi || showQr)
@@ -457,11 +460,11 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
           {/* Meta Grid */}
           <View style={styles.metaContainer}>
             <View style={styles.metaCol}>
-              <Text style={styles.metaLabel}>Invoice Number</Text>
+              <Text style={styles.metaLabel}>{documentLabel} Number</Text>
               <Text style={styles.metaValue}>{invoice.invoice_number}</Text>
             </View>
             <View style={styles.metaCol}>
-              <Text style={styles.metaLabel}>Invoice Date</Text>
+              <Text style={styles.metaLabel}>{documentLabel} Date</Text>
               <Text style={styles.metaValue}>{invoice.invoice_date}</Text>
             </View>
             <View style={styles.metaCol}>
@@ -579,6 +582,13 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
                   </View>
                 </View>
               )}
+
+              {instructions ? (
+                <View>
+                  <Text style={styles.wordsLabel}>Payment instructions</Text>
+                  <Text style={styles.paymentLine}>{instructions}</Text>
+                </View>
+              ) : null}
 
               {invoice.notes ? (
                 <View style={{ marginTop: 2 }}>

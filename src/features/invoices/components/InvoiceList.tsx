@@ -214,7 +214,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
     { header: 'Invoice #', key: 'invoice_number', width: 14, align: 'center' },
     {
       header: 'Type',
-      key: 'invoice_type',
+      key: 'doc_type',
       width: 14,
       align: 'center',
       format: (val) => val || 'Bill of Supply',
@@ -519,10 +519,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
-                            setPreviewingInvoice(inv);
-                            setTimeout(() => printInvoice(), 200);
-                          }}
+                          onClick={() => printInvoice(inv, profile)}
                           title="Print"
                           className="h-7 w-7 text-slate-500 hover:text-slate-900"
                         >
@@ -601,7 +598,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={printInvoice}
+                onClick={() => printInvoice(previewingInvoice, profile)}
                 className="gap-1.5 text-xs font-semibold"
               >
                 <Printer className="w-3.5 h-3.5" />

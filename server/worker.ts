@@ -1,3 +1,4 @@
+import { nextDocumentNumber } from './documentNumber';
 import { borrowingRouter } from './borrowing/router';
 import { d1Store } from './borrowing/store';
 import { runDiagnostics, executeRepair } from './admin/diagnostics';
@@ -386,6 +387,13 @@ export default {
         }
 
         // --- INVOICES ---
+        if (url.pathname === '/api/next-number' && method === 'GET') {
+          const type = url.searchParams.get('type') || 'BILL OF SUPPLY';
+          const settings = await db.prepare('SELECT value_json FROM settings WHERE key = ?').bind('numbering').first();
+          const existing = await db.prepare('SELECT invoice_number, doc_type FROM invoices').all();
+          return jsonResponse(nextDocumentNumber(type, settings ? JSON.parse(settings.value_json) : {}, existing.results));
+        }
+
         if (url.pathname === '/api/invoices/next-number' && method === 'GET') {
           const type = url.searchParams.get('type') || 'BILL OF SUPPLY';
           const settingsRow = await db.prepare('SELECT value_json FROM settings WHERE key = ?').bind('numbering').first();

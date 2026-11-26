@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { defaultPaymentOptions } from '@/utils/invoicePaymentOptions';
+import React, { useState, useEffect, useRef } from 'react';
 import { Invoice, Organization, UserProfile, LineItem, DocType, CatalogItem } from '@/types';
 import { InvoicePreview } from './InvoicePreview';
 import { exportInvoiceDocx } from '@/utils/docxExport';
@@ -52,7 +53,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
   const [invoiceDate, setInvoiceDate] = useState(
     invoice?.invoice_date || new Date().toLocaleDateString('en-GB')
   );
-  const [terms, setTerms] = useState(invoice?.terms || 'Due on Receipt');
+  const [terms, setTerms] = useState(invoice?.terms ?? profile.defaultTerms ?? 'Due on Receipt');
   const [dueDate, setDueDate] = useState(
     invoice?.due_date || new Date().toLocaleDateString('en-GB')
   );
@@ -78,15 +79,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
   const [notes, setNotes] = useState(invoice?.notes ?? profile.defaultNotes ?? 'Thanks for your business.');
   const [paymentOptions, setPaymentOptions] = useState(
     invoice?.payment_options ??
-      [
-        profile.bankName ? `Bank: ${profile.bankName}` : '',
-        profile.accountNumber ? `A/C: ${profile.accountNumber}` : '',
-        (profile.accountType || profile.bankName) ? `A/C Type: ${profile.accountType || 'Current Account'}` : '',
-        profile.ifscCode ? `IFSC: ${profile.ifscCode}` : '',
-        profile.upiId ? `UPI: ${profile.upiId}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
+      defaultPaymentOptions(profile)
   );
   const [amountPaid, setAmountPaid] = useState<number>(invoice?.amount_paid || 0);
   const [hideQty, setHideQty] = useState<boolean>(invoice?.hide_qty ?? profile.defaultHideQty ?? false);
@@ -98,26 +91,27 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
   const [newOrgAddress, setNewOrgAddress] = useState('');
   const [newOrgCity, setNewOrgCity] = useState('');
 
-  const isEditingExisting = Boolean(invoice && invoice.id);
-
-  // Fetch next number if creating new invoice
+  const [needsNumber, setNeedsNumber] = useState(!invoice?.invoice_number);
+  const numberRequest = useRef(0);
   useEffect(() => {
-    if (!isEditingExisting && !invoice?.invoice_number) {
-      fetchNextNumber(docType);
-    }
-  }, [docType, isEditingExisting]);
-
-  const fetchNextNumber = async (type: DocType) => {
-    try {
-      const res = await fetch(`/api/next-number?type=${encodeURIComponent(type)}`);
-      const data = await res.json();
-      if (data.nextNumber) {
-        setInvoiceNumber(data.nextNumber);
+    if (!needsNumber) return;
+    const request = ++numberRequest.current;
+    const controller = new AbortController();
+    async function loadNumber() {
+      try {
+        const res = await fetch(`/api/next-number?type=${encodeURIComponent(docType)}`, { signal: controller.signal });
+        if (!res.ok) throw new Error(`Number lookup failed (${res.status})`);
+        const data = await res.json();
+        if (request === numberRequest.current && !controller.signal.aborted && data.nextNumber) {
+          setInvoiceNumber(data.nextNumber);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) console.error('Error fetching next number:', err);
       }
-    } catch (err) {
-      console.error('Error fetching next number:', err);
     }
-  };
+    loadNumber();
+    return () => controller.abort();
+  }, [docType, needsNumber]);
 
   // Auto calculate totals
   const subTotal = items.reduce((acc, curr) => acc + (curr.amount || 0), 0);
@@ -209,7 +203,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
 
   const previewInvoice: Invoice = {
     id: invoice?.id || 'temp',
-    invoice_number: invoiceNumber || 'BOS-000001',
+    invoice_number: invoiceNumber,
     doc_type: docType,
     organization_id: orgId,
     organization: currentOrg,
@@ -307,7 +301,8 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
           <Button
             variant="outline"
             size="sm"
-            onClick={printInvoice}
+            disabled={!invoiceNumber.trim()}
+            onClick={() => printInvoice(previewInvoice, profile)}
             className="gap-1.5"
             title="Print or Save as PDF"
           >
@@ -318,6 +313,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
           <Button
             variant="secondary"
             size="sm"
+            disabled={!invoiceNumber.trim()}
             onClick={() => exportInvoiceDocx(previewInvoice, profile)}
             className="gap-1.5 text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200"
             title="Export to Microsoft Word (.docx)"
@@ -329,6 +325,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
           <Button
             variant="outline"
             size="sm"
+            disabled={!invoiceNumber.trim()}
             onClick={() => downloadInvoicePdf(previewInvoice, profile)}
             className="gap-1.5"
             title="Direct Download Vector PDF"
@@ -376,7 +373,9 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                       onValueChange={(val) => {
                         const newType = val as DocType;
                         setDocType(newType);
-                        fetchNextNumber(newType);
+                        numberRequest.current++;
+                        setInvoiceNumber('');
+                        setNeedsNumber(true);
                       }}
                     >
                       <SelectTrigger className="w-full h-9 text-xs">
@@ -399,8 +398,12 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                     <Input
                       type="text"
                       value={invoiceNumber}
-                      onChange={(e) => setInvoiceNumber(e.target.value)}
-                      placeholder="e.g. BOS-000001"
+                      onChange={(e) => {
+                        numberRequest.current++;
+                        setNeedsNumber(false);
+                        setInvoiceNumber(e.target.value);
+                      }}
+                      placeholder="Enter document number"
                       className="font-mono text-xs font-semibold"
                     />
                   </div>

@@ -7,15 +7,20 @@ import {
   View,
   StyleSheet,
   Image,
+  Font,
 } from '@react-pdf/renderer';
 import { Invoice, UserProfile } from '@/types';
 import { formatINR, numberToIndianWords } from '@/utils/numberToWords';
 
+const fontRoot = typeof window === 'undefined' ? `${process.cwd()}/public/fonts` : '/fonts';
+Font.register({ family: 'Invoice Sans', src: `${fontRoot}/NotoSans-Regular.ttf` });
+Font.register({ family: 'Invoice Sans Bold', src: `${fontRoot}/NotoSans-Bold.ttf` });
+
 const styles = StyleSheet.create({
   page: {
-    padding: '16mm 18mm',
+    padding: '16mm 18mm 26mm',
     fontSize: 9,
-    fontFamily: 'Helvetica',
+    fontFamily: 'Invoice Sans',
     color: '#0f172a',
     backgroundColor: '#ffffff',
     lineHeight: 1.4,
@@ -24,16 +29,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 16,
+    marginBottom: 19,
   },
   monogramAndSender: {
+    flex: 1,
+    marginRight: 8,
     flexDirection: 'row',
-    gap: 14,
+    gap: 12,
     alignItems: 'flex-start',
   },
   monogram: {
-    width: 48,
-    height: 48,
+    flexShrink: 0,
+    width: 45,
+    height: 45,
     borderRadius: 24,
     borderWidth: 2,
     borderColor: '#0f172a',
@@ -41,33 +49,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   monogramText: {
-    fontSize: 22,
-    fontFamily: 'Helvetica-Bold',
+    // At 19pt, the visible capital sits 4pt below the center of Noto Sans Bold's line box.
+    transform: 'translateY(-4pt)',
+    fontSize: 19,
+    lineHeight: 1,
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
   },
   senderName: {
-    fontSize: 14,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 12,
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
     marginBottom: 2,
   },
   senderText: {
-    fontSize: 8.5,
+    fontSize: 9,
     color: '#475569',
     lineHeight: 1.35,
   },
   udyamText: {
     marginTop: 2,
-    fontSize: 7.5,
-    fontFamily: 'Helvetica',
+    fontSize: 8,
+    fontFamily: 'Invoice Sans',
     color: '#475569',
   },
   udyamLabel: {
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#64748b',
   },
   udyamValue: {
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#1e293b',
   },
   headerRight: {
@@ -87,14 +98,14 @@ const styles = StyleSheet.create({
   },
   copyBadgeText: {
     fontSize: 7,
-    fontFamily: 'Helvetica-Bold',
-    letterSpacing: 0.8,
+    fontFamily: 'Invoice Sans Bold',
+    letterSpacing: 0.2,
     color: '#64748b',
     textTransform: 'uppercase',
   },
   docTitle: {
-    fontSize: 18,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 16,
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -125,14 +136,14 @@ const styles = StyleSheet.create({
   metaLabel: {
     fontSize: 7,
     color: '#64748b',
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.15,
     marginBottom: 2,
   },
   metaValue: {
     fontSize: 8.5,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
   },
   billToSection: {
@@ -147,7 +158,7 @@ const styles = StyleSheet.create({
   },
   billToLabel: {
     fontSize: 7,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     color: '#0f172a',
@@ -155,12 +166,12 @@ const styles = StyleSheet.create({
   },
   clientName: {
     fontSize: 10.5,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
     marginBottom: 2,
   },
   clientText: {
-    fontSize: 8,
+    fontSize: 9,
     color: '#334155',
     lineHeight: 1.35,
   },
@@ -176,20 +187,20 @@ const styles = StyleSheet.create({
   },
   tableHeaderCol: {
     color: '#ffffff',
-    fontSize: 7.5,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 8,
+    fontFamily: 'Invoice Sans Bold',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.15,
     padding: '5 6',
     borderRightWidth: 0.8,
     borderRightColor: '#334155',
   },
   tableHeaderColLast: {
     color: '#ffffff',
-    fontSize: 7.5,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 8,
+    fontFamily: 'Invoice Sans Bold',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.15,
     padding: '5 6',
   },
   tableRow: {
@@ -198,24 +209,25 @@ const styles = StyleSheet.create({
     borderColor: '#cbd5e1',
   },
   colIdx: { width: '6%', borderRightWidth: 0.8, borderRightColor: '#cbd5e1', padding: '5 6' },
-  colDesc: { width: '54%', borderRightWidth: 0.8, borderRightColor: '#cbd5e1', padding: '5 6' },
+  colDesc: { width: '48%', borderRightWidth: 0.8, borderRightColor: '#cbd5e1', padding: '5 6' },
   colDescWide: { width: '76%', borderRightWidth: 0.8, borderRightColor: '#cbd5e1', padding: '5 6' },
-  colQty: { width: '12%', borderRightWidth: 0.8, borderRightColor: '#cbd5e1', padding: '5 6', textAlign: 'right' },
-  colRate: { width: '14%', borderRightWidth: 0.8, borderRightColor: '#cbd5e1', padding: '5 6', textAlign: 'right' },
-  colAmount: { width: '14%', padding: '5 6', textAlign: 'right' },
+  colQty: { width: '11%', borderRightWidth: 0.8, borderRightColor: '#cbd5e1', padding: '5 6', textAlign: 'right' },
+  colRate: { width: '17%', borderRightWidth: 0.8, borderRightColor: '#cbd5e1', padding: '5 6', textAlign: 'right' },
+  colAmount: { width: '18%', padding: '5 6', textAlign: 'right' },
   colAmountWide: { width: '18%', padding: '5 6', textAlign: 'right' },
   descText: {
-    fontSize: 8,
-    fontFamily: 'Helvetica',
+    fontSize: 9,
+    fontFamily: 'Invoice Sans',
     color: '#0f172a',
   },
   numText: {
-    fontSize: 8,
+    fontFamily: 'Courier',
+    fontSize: 9,
     color: '#334155',
   },
   amountText: {
-    fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 9,
+    fontFamily: 'Courier-Bold',
     color: '#0f172a',
   },
   lowerSection: {
@@ -241,11 +253,11 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
   },
   wordsLabel: {
-    fontSize: 7.5,
-    fontFamily: 'Helvetica-Bold',
+    fontSize: 8,
+    fontFamily: 'Invoice Sans Bold',
     color: '#475569',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.15,
     marginBottom: 2,
   },
   wordsText: {
@@ -262,10 +274,10 @@ const styles = StyleSheet.create({
   },
   paymentCardHeader: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
     textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    letterSpacing: 0.15,
     borderBottomWidth: 0.6,
     borderColor: '#e2e8f0',
     paddingBottom: 3,
@@ -313,7 +325,7 @@ const styles = StyleSheet.create({
   totalsValue: {
     fontSize: 8,
     color: '#0f172a',
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
   },
   totalMainRow: {
     flexDirection: 'row',
@@ -325,12 +337,12 @@ const styles = StyleSheet.create({
   },
   totalMainLabel: {
     fontSize: 9,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
   },
   totalMainValue: {
     fontSize: 9,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
   },
   balanceRow: {
@@ -343,12 +355,12 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     fontSize: 9.5,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
   },
   balanceValue: {
     fontSize: 9.5,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#1d4ed8',
   },
   signatureSection: {
@@ -356,27 +368,32 @@ const styles = StyleSheet.create({
     marginTop: 28,
   },
   signatureLine: {
-    width: 140,
+    width: 120,
     borderTopWidth: 0.8,
     borderColor: '#94a3b8',
     marginBottom: 4,
   },
   signatureText: {
     fontSize: 8,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Invoice Sans Bold',
     color: '#0f172a',
     textAlign: 'center',
-    width: 140,
+    width: 120,
   },
   footer: {
-    marginTop: 20,
+    lineHeight: '10pt',
+    position: 'absolute',
+    top: 778,
+    left: 51,
+    width: 493,
+    height: 34,
     paddingTop: 8,
     borderTopWidth: 0.6,
     borderColor: '#f1f5f9',
     flexDirection: 'row',
     justifyContent: 'space-between',
     color: '#94a3b8',
-    fontSize: 7.5,
+    fontSize: 8,
   },
 });
 
@@ -408,7 +425,15 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size="A4" style={styles.page} layout={({ children, pageNumber, totalPages }) => (
+        <>
+          {children}
+          <View style={styles.footer}>
+            <Text>POWERED BY SUREN BILLINGS</Text>
+            <Text>{`Page ${pageNumber} of ${totalPages}`}</Text>
+          </View>
+        </>
+      )}>
         <View>
           {/* Header */}
           <View style={styles.headerRow}>
@@ -422,7 +447,7 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
                   </Text>
                 </View>
               )}
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.senderName}>{profile.name}</Text>
                 {profile.addressLine1 || profile.addressLine2 ? (
                   <Text style={styles.senderText}>
@@ -441,7 +466,11 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
                 ) : null}
                 {profile.website || (profile.showUdyamOnBill && profile.udyamNumber) ? (
                   <Text style={styles.senderText}>
-                    {[profile.website, (profile.showUdyamOnBill && profile.udyamNumber) ? `Udyam: ${profile.udyamNumber}` : ''].filter(Boolean).join('  •  ')}
+                    <Text style={{ color: '#2563eb' }}>{profile.website}</Text>
+                    {profile.website && profile.showUdyamOnBill && profile.udyamNumber ? '  •  ' : ''}
+                    {profile.showUdyamOnBill && profile.udyamNumber ? (
+                      <Text style={styles.udyamLabel}>Udyam Reg: <Text style={styles.udyamValue}>{profile.udyamNumber}</Text></Text>
+                    ) : null}
                   </Text>
                 ) : null}
               </View>
@@ -461,7 +490,7 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
           <View style={styles.metaContainer}>
             <View style={styles.metaCol}>
               <Text style={styles.metaLabel}>{documentLabel} Number</Text>
-              <Text style={styles.metaValue}>{invoice.invoice_number}</Text>
+              <Text style={[styles.metaValue, { fontFamily: 'Courier-Bold' }]}>{invoice.invoice_number}</Text>
             </View>
             <View style={styles.metaCol}>
               <Text style={styles.metaLabel}>{documentLabel} Date</Text>
@@ -497,7 +526,7 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
 
           {/* Line Items Table */}
           <View style={styles.table}>
-            <View style={styles.tableHeader}>
+            <View wrap={false} minPresenceAhead={20} style={styles.tableHeader}>
               <Text style={[styles.tableHeaderCol, styles.colIdx]}>#</Text>
               <Text style={[styles.tableHeaderCol, invoice.hide_qty ? styles.colDescWide : styles.colDesc]}>
                 {invoice.hide_qty ? 'Description of Services' : 'Item & Description'}
@@ -505,11 +534,11 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
               {!invoice.hide_qty ? (
                 <>
                   <Text style={[styles.tableHeaderCol, styles.colQty]}>Qty</Text>
-                  <Text style={[styles.tableHeaderCol, styles.colRate]}>Rate (INR)</Text>
+                  <Text style={[styles.tableHeaderCol, styles.colRate]}>Rate (₹)</Text>
                 </>
               ) : null}
               <Text style={[styles.tableHeaderColLast, invoice.hide_qty ? styles.colAmountWide : styles.colAmount]}>
-                Amount (INR)
+                Amount (₹)
               </Text>
             </View>
 
@@ -550,7 +579,7 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
                       {showBank && (
                         <View style={{ marginBottom: 4 }}>
                           <Text style={styles.paymentLine}>Bank: {profile.bankName}</Text>
-                          <Text style={[styles.paymentLine, { fontFamily: 'Helvetica-Bold' }]}>
+                          <Text style={[styles.paymentLine, { fontFamily: 'Invoice Sans Bold' }]}>
                             A/C No: {profile.accountNumber}
                           </Text>
                           <Text style={styles.paymentLine}>
@@ -564,7 +593,7 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
                       )}
                       {showUpi && profile.upiId && (
                         <View style={{ marginTop: 2 }}>
-                          <Text style={[styles.paymentLine, { fontFamily: 'Helvetica-Bold', color: '#2563eb' }]}>
+                          <Text style={[styles.paymentLine, { fontFamily: 'Invoice Sans Bold', color: '#2563eb' }]}>
                             UPI ID: {profile.upiId}
                           </Text>
                         </View>
@@ -585,7 +614,7 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
 
               {instructions ? (
                 <View>
-                  <Text style={styles.wordsLabel}>Payment instructions</Text>
+                  <Text style={[styles.wordsLabel, { textTransform: 'none' }]}>Payment instructions</Text>
                   <Text style={styles.paymentLine}>{instructions}</Text>
                 </View>
               ) : null}
@@ -603,31 +632,31 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
               <View style={styles.totalsContainer}>
                 <View style={styles.totalsRow}>
                   <Text style={styles.totalsLabel}>Sub Total</Text>
-                  <Text style={styles.totalsValue}>INR {formatINR(invoice.sub_total)}</Text>
+                  <Text style={styles.totalsValue}>₹{formatINR(invoice.sub_total)}</Text>
                 </View>
 
                 <View style={styles.totalMainRow}>
                   <Text style={styles.totalMainLabel}>Total</Text>
-                  <Text style={styles.totalMainValue}>INR {formatINR(invoice.total)}</Text>
+                  <Text style={styles.totalMainValue}>₹{formatINR(invoice.total)}</Text>
                 </View>
 
                 {invoice.amount_paid > 0 ? (
                   <View style={styles.totalsRow}>
                     <Text style={[styles.totalsLabel, { color: '#059669' }]}>Amount Paid</Text>
-                    <Text style={[styles.totalsValue, { color: '#059669', fontFamily: 'Helvetica-Bold' }]}>
-                      INR {formatINR(invoice.amount_paid)}
+                    <Text style={[styles.totalsValue, { color: '#059669', fontFamily: 'Invoice Sans Bold' }]}>
+                      ₹{formatINR(invoice.amount_paid)}
                     </Text>
                   </View>
                 ) : null}
 
                 <View style={styles.balanceRow}>
                   <Text style={styles.balanceLabel}>Balance Due</Text>
-                  <Text style={styles.balanceValue}>INR {formatINR(invoice.balance_due)}</Text>
+                  <Text style={styles.balanceValue}>₹{formatINR(invoice.balance_due)}</Text>
                 </View>
               </View>
 
               <View style={styles.signatureSection}>
-                <Text style={{ fontSize: 8, fontFamily: 'Helvetica-Bold', color: '#334155', marginBottom: 20, textAlign: 'right' }}>
+                <Text style={{ fontSize: 8, fontFamily: 'Invoice Sans Bold', color: '#334155', marginBottom: 20, textAlign: 'right' }}>
                   For {profile.name}
                 </Text>
                 <View style={styles.signatureLine} />
@@ -639,11 +668,6 @@ export const InvoicePdfDocument: React.FC<InvoicePdfDocumentProps> = ({
           </View>
         </View>
 
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text>POWERED BY SUREN BILLINGS</Text>
-          <Text>Page 1 of 1</Text>
-        </View>
       </Page>
     </Document>
   );

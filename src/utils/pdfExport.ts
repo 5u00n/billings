@@ -53,43 +53,65 @@ export async function createInvoicePdf(invoice: Invoice, profile?: UserProfile):
   return pdf(docElement as any).toBlob();
 }
 
+// Share the latest render across preview, print and download, including while it is in flight.
+let latestPdf: { key: string; result: Promise<Blob> } | undefined;
+
+export function getInvoicePdf(invoice: Invoice, profile?: UserProfile): Promise<Blob> {
+  const key = JSON.stringify([invoice, profile]);
+  if (latestPdf?.key === key) return latestPdf.result;
+  const result = createInvoicePdf(invoice, profile).catch(error => {
+    if (latestPdf?.result === result) latestPdf = undefined;
+    throw error;
+  });
+  latestPdf = { key, result };
+  return result;
+}
+
 export async function printInvoice(invoice: Invoice, profile?: UserProfile): Promise<void> {
-  const viewer = window.open('', '_blank');
-  if (!viewer) {
-    window.alert('Allow pop-ups to print the bill, or use Download PDF.');
-    return;
-  }
+  const dialog = document.createElement('dialog');
+  dialog.className = 'invoice-pdf-dialog';
+  dialog.setAttribute('aria-label', 'Print bill PDF');
 
-  viewer.document.title = invoice.invoice_number || 'Bill';
-  viewer.document.body.textContent = 'Preparing bill PDF…';
+  const toolbar = document.createElement('div');
+  const status = document.createElement('span');
+  status.textContent = 'Preparing bill PDF…';
+  status.setAttribute('role', 'status');
+  const close = document.createElement('button');
+  close.textContent = 'Close';
+  close.onclick = () => dialog.close();
+  toolbar.append(status, close);
+  dialog.append(toolbar);
+  document.body.append(dialog);
+
+  let url: string | undefined;
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (url) URL.revokeObjectURL(url);
+  }, { once: true });
+  dialog.showModal();
   try {
-    const blob = await createInvoicePdf(invoice, profile);
-    if (viewer.closed) return;
-
-    const frame = viewer.document.createElement('iframe');
-    frame.title = 'Bill PDF';
-    frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
-    frame.onload = () => {
-      try {
-        frame.contentWindow?.focus();
-        frame.contentWindow?.print();
-      } catch {
-        // Browsers that isolate the PDF viewer provide their own print button.
-      }
-    };
-    frame.src = URL.createObjectURL(blob);
-    const pdfUrl = frame.src;
-    viewer.addEventListener("pagehide", () => URL.revokeObjectURL(pdfUrl), { once: true });
-    viewer.document.body.replaceChildren(frame);
+    const blob = await getInvoicePdf(invoice, profile);
+    if (!dialog.open) return;
+    url = URL.createObjectURL(blob);
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = `${invoice.invoice_number || 'bill'}.pdf`;
+    download.textContent = 'Download PDF';
+    toolbar.insertBefore(download, close);
+    status.textContent = 'Use the PDF viewer’s Print button.';
+    const frame = document.createElement('iframe');
+    frame.title = invoice.invoice_number || 'Bill PDF';
+    frame.src = url;
+    dialog.append(frame);
   } catch (err) {
     console.error('Invoice PDF generation failed:', err);
-    if (!viewer.closed) viewer.document.body.textContent = 'Could not prepare the bill PDF. Please try again.';
+    status.textContent = 'Could not prepare the bill PDF. Please try again.';
   }
 }
 
 export async function downloadInvoicePdf(invoice: Invoice, profile?: UserProfile): Promise<void> {
   try {
-    const blob = await createInvoicePdf(invoice, profile);
+    const blob = await getInvoicePdf(invoice, profile);
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

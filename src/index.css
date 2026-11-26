@@ -116,6 +116,29 @@ body {
   background: #475569;
 }
 
+.invoice-pdf-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(64rem, 96vw);
+  height: 92dvh;
+  margin: auto;
+  border-radius: 8px;
+  background: white;
+  color: #0f172a;
+}
+.invoice-pdf-dialog::backdrop { background: rgb(15 23 42 / 65%); }
+.invoice-pdf-dialog > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  gap: 12px;
+  font-size: 14px;
+}
+.invoice-pdf-dialog span { flex: 1; }
+.invoice-pdf-dialog a, .invoice-pdf-dialog button { color: #1d4ed8; cursor: pointer; }
+.invoice-pdf-dialog iframe { width: 100%; flex: 1; border: 0; }
+
 /* Invoice A4 Sheet Layout - Pixel identical to INV-000001.pdf */
 .a4-sheet {
   width: 210mm;
@@ -136,6 +159,10 @@ body {
 
 /* Print Styles */
 @media print {
+  .a4-preview-wrapper .a4-sheet {
+    zoom: 1 !important;
+  }
+
   html, body {
     background: #ffffff !important;
     background-color: #ffffff !important;

@@ -84,7 +84,9 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
   const [amountPaid, setAmountPaid] = useState<number>(invoice?.amount_paid || 0);
   const [hideQty, setHideQty] = useState<boolean>(invoice?.hide_qty ?? profile.defaultHideQty ?? false);
 
-  const [viewMode, setViewMode] = useState<'split' | 'form' | 'preview'>('split');
+  const [viewMode, setViewMode] = useState<'split' | 'form' | 'preview'>(() =>
+    window.matchMedia('(min-width: 64rem)').matches ? 'split' : 'form'
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [showAddOrgModal, setShowAddOrgModal] = useState(false);
   const [newOrgName, setNewOrgName] = useState('');
@@ -201,7 +203,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
 
   const currentOrg = organizations.find((o) => o.id === orgId);
 
-  const previewInvoice: Invoice = {
+  const previewInvoice = React.useMemo<Invoice>(() => ({
     id: invoice?.id || 'temp',
     invoice_number: invoiceNumber,
     doc_type: docType,
@@ -220,7 +222,9 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
     status,
     copy_type: copyType,
     hide_qty: hideQty,
-  };
+  }), [invoice?.id, invoiceNumber, docType, orgId, currentOrg, invoiceDate, terms,
+    dueDate, items, subTotal, total, amountPaid, balanceDue, notes, paymentOptions,
+    status, copyType, hideQty]);
 
   const handleSave = async () => {
     if (!invoiceNumber.trim()) {
@@ -258,9 +262,9 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-100/70">
+    <div className="flex min-w-0 flex-col lg:h-full bg-slate-100/70">
       {/* Top Action Bar */}
-      <div className="bg-white border-b border-slate-200/90 px-6 py-3 flex flex-wrap items-center justify-between gap-4 no-print shadow-2xs">
+      <div className="bg-white border-b border-slate-200/90 px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 lg:gap-4 no-print shadow-2xs">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -286,11 +290,11 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
         </div>
 
         {/* View Mode Controls & Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto">
           {/* Segmented Mode Control */}
-          <div className="hidden lg:flex">
+          <div className="w-full lg:w-auto">
             <Tabs value={viewMode} onValueChange={(val) => setViewMode(val as any)}>
-              <TabsList className="h-8 p-0.5">
+              <TabsList aria-label="Invoice editor view" className="grid w-full grid-cols-3 h-10 lg:h-8 p-0.5">
                 <TabsTrigger value="form" className="px-3 py-1 text-xs">Form</TabsTrigger>
                 <TabsTrigger value="split" className="px-3 py-1 text-xs">Split View</TabsTrigger>
                 <TabsTrigger value="preview" className="px-3 py-1 text-xs">Preview</TabsTrigger>
@@ -347,12 +351,12 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-col lg:flex-1 lg:flex-row lg:overflow-hidden">
         {/* Left: Form Area */}
         {(viewMode === 'form' || viewMode === 'split') && (
           <div
-            className={`flex-1 overflow-y-auto p-6 transition-all ${
-              viewMode === 'split' ? 'lg:max-w-[50%] border-r border-slate-200 dark:border-slate-800' : 'w-full'
+            className={`min-w-0 p-3 sm:p-6 lg:flex-1 lg:overflow-y-auto ${
+              viewMode === 'split' ? 'lg:max-w-[50%] lg:border-r border-slate-200 dark:border-slate-800' : 'w-full'
             }`}
           >
             <div className="space-y-5">
@@ -432,7 +436,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
 
               {/* Card 2: Organization / Client Details */}
               <Card className="shadow-2xs">
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <CardHeader className="pb-3 flex flex-row flex-wrap gap-2 items-center justify-between">
                   <CardTitle className="text-xs uppercase tracking-wide text-slate-500 font-bold">
                     Bill To (Client Organization)
                   </CardTitle>
@@ -518,8 +522,8 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
 
               {/* Card 3: Line Items Table */}
               <Card className="shadow-2xs overflow-hidden">
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-3">
+                <CardHeader className="pb-3 flex flex-row flex-wrap gap-2 items-center justify-between">
+                  <div className="flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1 rounded-md transition-colors select-none">
                       <input
                         type="checkbox"
@@ -568,7 +572,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <Table className="w-full text-left text-xs border-collapse">
+                  <Table className="w-full min-w-[36rem] text-left text-xs border-collapse">
                     <TableHeader className="bg-slate-50/80 text-slate-600 border-y border-slate-200 font-semibold">
                       <TableRow>
                         <TableHead className="py-2.5 px-3 w-8">#</TableHead>
@@ -773,7 +777,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
 
         {/* Right: Live A4 Preview Area */}
         {(viewMode === 'preview' || viewMode === 'split') && (
-          <div className="flex-1 overflow-y-auto p-6 bg-slate-200/80 flex justify-center">
+          <div className="min-w-0 p-2 sm:p-6 bg-slate-200/80 flex justify-center lg:flex-1 lg:overflow-y-auto">
             <div className="w-full max-w-[210mm]">
               <InvoicePreview invoice={previewInvoice} profile={profile} />
             </div>
